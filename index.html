@@ -73,7 +73,7 @@ footer{color:var(--muted);font-size:.8rem;margin-top:14px;text-align:center}
     <p>Physik Klasse 9 · Der Gleiter von oben gesehen. Wie wirkt ein Stoß auf ihn?</p>
   </header>
 
-  <nav class="steps" id="nav" aria-label="Level"></nav>
+  <nav class="steps" id="nav" aria-label="Teilaufgaben"></nav>
 
   <div class="layout">
     <section class="card" aria-label="Gleiterfeld">
@@ -122,7 +122,7 @@ const LEVELS = [
     text: 'Der Gleiter fährt von links heran. Am gestrichelten Kreis trifft ihn der Stoß. Stellt den Kraftpfeil so ein, dass der Gleiter im grünen Zielfeld stehen bleibt.',
     obs: 'Was passiert, wenn der Pfeil zu kurz oder zu lang ist? Notiert es auf dem Arbeitsblatt.',
     checks: [['stop', 'Gleiter im Zielfeld gestoppt'], ['less', 'Einen kürzeren Pfeil in dieser Richtung ausprobiert'], ['more', 'Einen längeren Pfeil in dieser Richtung ausprobiert']] },
-  { name: 'Ablenken', star: true, v0: {x: 3, y: 0}, start: {x: 1.2, y: 7.3}, S: {x: 6, y: 7.3},
+  { name: 'Ablenken', v0: {x: 3, y: 0}, start: {x: 1.2, y: 7.3}, S: {x: 6, y: 7.3},
     goal: 'tor', ideal: {deg: 90, L: 3}, dist: 5, init: {deg: 0, L: 3}, aimDeg: 45,
     text: 'Der Gleiter fährt von links heran. Am gestrichelten Kreis trifft ihn der Stoß. Stellt den Kraftpfeil so ein, dass der Stoß den Gleiter ins Tor lenkt.',
     obs: 'Probiert auch einen Pfeil, der genau auf das Tor zeigt. Was passiert? Woran liegt das?',
@@ -456,7 +456,7 @@ function renderNav() {
   const nav = $('#nav'); nav.innerHTML = '';
   LEVELS.forEach((L, i) => {
     const b = document.createElement('button');
-    b.innerHTML = `<span class="n">${i + 1}</span>${L.name}${L.star ? ' <span class="star">★</span>' : ''}`;
+    b.textContent = L.name;
     if (i === lvl) b.classList.add('active');
     if (complete(i)) b.classList.add('complete');
     b.onclick = () => { if (phase === 'before' || phase === 'push' || phase === 'after') return; lvl = i; renderNav(); renderTask(); updateReadout(); resetRun(); };
@@ -470,13 +470,13 @@ function renderTask() {
       <li>Der orange Pfeil zeigt die Kraft, mit der der Stoß auf den Gleiter wirkt.</li>
       <li>Tippt oder zieht auf dem Feld, um den Pfeil einzustellen.</li>
       <li>Drückt ▶ Start und beobachtet den Gleiter.</li></ol></div>
-    <h2>Level ${lvl + 1} · ${L.name}${L.star ? ' <span class="star">★ für Profis</span>' : ''}</h2>
+    <h2>${L.name}</h2>
     <p>${L.text}</p>
     <ul class="checks">${L.checks.map(([k, t]) => `<li class="${p[k] ? 'done' : ''}">${t}</li>`).join('')}</ul>
     <div class="obs"><b>Beobachtet:</b> ${L.obs}</div>
     ${lvl === 2 ? `<button class="btn ${p.misses >= 2 || p.tip ? '' : 'hidden'}" id="tipBtn">💡 Tipp</button>
       <div class="tip ${p.tip ? '' : 'hidden'}" id="tipBox">Der Gleiter fährt schon nach rechts. Die gestrichelte Linie zeigt, wohin er ohne Stoß fahren würde. In welche Richtung muss der Stoß ihn zusätzlich bewegen, damit er ins Tor fährt?</div>` : ''}
-    ${complete(lvl) && lvl < LEVELS.length - 1 ? `<p><button class="btn primary" id="nextBtn">Weiter zu Level ${lvl + 2} →</button></p>` : ''}`;
+    ${complete(lvl) && lvl < LEVELS.length - 1 ? `<p><button class="btn primary" id="nextBtn">Weiter: ${LEVELS[lvl + 1].name} →</button></p>` : ''}`;
   const tb = $('#tipBtn');
   if (tb) tb.onclick = () => { p.tip = true; renderTask(); draw(); };
   const nb = $('#nextBtn');
