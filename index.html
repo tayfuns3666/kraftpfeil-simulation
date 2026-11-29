@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kraftpfeile am Luftkissengleiter</title>
+<style>
+:root{
+  --bg:#f5f6f8;--card:#ffffff;--ink:#1c2230;--muted:#5f6878;--line:#dfe3e9;
+  --accent:#1f6feb;--accent-soft:#eaf1fe;--green:#17975a;--green-soft:#e3f4ea;--orange:#e06a14;--orange-soft:#fdf0e6;--red:#cf3a3f;
+  --field:#fbfcfd;--grid:#e4e9ef;--tape:#d9b44a;--puck:#1f3a5f;--puck2:#dde6ee;--trail0:#9aa4b2;--trail1:#1f6feb;
+  --post:#8a6a3d;--net:#dde3ea;--ghost:#9aa4b2;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#14171c;--card:#1c2027;--ink:#e6e9ef;--muted:#9aa3b2;--line:#2f3540;
+    --accent:#5b9bff;--accent-soft:#1d2a40;--green:#3cc480;--green-soft:#1b3328;--orange:#f39a4c;--orange-soft:#3a2a1c;--red:#ff6d71;
+    --field:#191d23;--grid:#272d36;--tape:#a88a35;--puck:#a9c6ec;--puck2:#26384f;--trail0:#6c7685;--trail1:#5b9bff;
+    --post:#b08d5a;--net:#2b323c;--ghost:#6c7685;
+  }
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
+button,label,input{touch-action:manipulation}
+.wrap{max-width:1240px;margin:0 auto;padding:14px 14px 28px}
+header h1{font-size:1.35rem;margin:0;letter-spacing:-.01em}
+header p{margin:2px 0 0;color:var(--muted);font-size:.93rem}
+nav.steps{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+nav.steps button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:.95rem;cursor:pointer}
+nav.steps button .n{font-weight:700;margin-right:6px;opacity:.7}
+nav.steps button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+nav.steps button.complete::after{content:" ✓";font-weight:700;color:var(--green)}
+nav.steps button.active.complete::after{color:#fff}
+.layout{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(280px,1fr);gap:14px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+#field{display:block;margin:0 auto;touch-action:none;border-radius:8px;cursor:crosshair}
+.legend{font-size:.82rem;color:var(--muted);margin-top:6px;display:flex;gap:14px;flex-wrap:wrap}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.controls{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.readout{font-weight:600;font-variant-numeric:tabular-nums}
+.readout span{color:var(--orange)}
+.controls .right{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{font:inherit;font-size:1rem;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 16px;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;min-width:118px}
+.chk{display:flex;gap:6px;align-items:center;color:var(--ink);cursor:pointer;font-size:.95rem}
+.chk input{width:18px;height:18px;accent-color:var(--accent)}
+#fb{margin-top:10px;font-size:1rem;font-weight:600;min-height:1.5em}
+#fb.ok{color:var(--green)}#fb.no{color:var(--red)}#fb.info{color:var(--muted);font-weight:500}
+.task h2{font-size:1.15rem;margin:0 0 6px}
+.task p{margin:6px 0}
+.howto{border-left:4px solid var(--accent);background:var(--accent-soft);padding:9px 12px;border-radius:6px;margin:0 0 12px;font-size:.93rem}
+.howto ol{margin:4px 0 0;padding-left:20px}
+.howto li{margin:2px 0}
+ul.checks{list-style:none;padding:0;margin:10px 0}
+ul.checks li{padding:5px 0 5px 30px;position:relative;border-top:1px solid var(--line)}
+ul.checks li::before{content:"";position:absolute;left:4px;top:8px;width:16px;height:16px;border:2px solid var(--line);border-radius:4px}
+ul.checks li.done::before{background:var(--green);border-color:var(--green)}
+ul.checks li.done::after{content:"✓";position:absolute;left:7px;top:4px;color:#fff;font-weight:700;font-size:.85rem}
+.obs{border-left:4px solid var(--orange);background:var(--orange-soft);padding:9px 12px;border-radius:6px;margin:10px 0;font-size:.95rem}
+.tip{border:1px dashed var(--line);border-radius:8px;padding:9px 12px;margin-top:10px;font-size:.93rem}
+.hidden{display:none!important}
+.star{color:var(--orange)}
+footer{color:var(--muted);font-size:.8rem;margin-top:14px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Kraftpfeile am Luftkissengleiter</h1>
+    <p>Physik Klasse 9 · Der Gleiter von oben gesehen. Wie wirkt ein Stoß auf ihn?</p>
+  </header>
+
+  <nav class="steps" id="nav" aria-label="Level"></nav>
+
+  <div class="layout">
+    <section class="card" aria-label="Gleiterfeld">
+      <canvas id="field" aria-label="Gleiterfeld mit Gleiter und Kraftpfeil"></canvas>
+      <div class="legend">
+        <span><i style="background:var(--trail0)"></i>Position alle 0,2&nbsp;s vor dem Stoß</span>
+        <span><i style="background:var(--trail1)"></i>nach dem Stoß</span>
+        <span>großer Punktabstand = schnell</span>
+      </div>
+      <div class="controls">
+        <div class="readout">Pfeillänge: <span id="len">3 Kästchen</span></div>
+        <div class="right">
+          <label class="chk"><input type="checkbox" id="slow"> Zeitlupe</label>
+          <button class="btn" id="resetBtn">↺ Zurücksetzen</button>
+          <button class="btn primary" id="startBtn">▶ Start</button>
+        </div>
+      </div>
+      <div id="fb" class="info" aria-live="polite"></div>
+    </section>
+
+    <section class="card task" id="task" aria-live="polite"></section>
+  </div>
+
+  <footer>Simulation für den Physikunterricht · reibungsfreier Luftkissengleiter, der Stoß dauert 0,2 s</footer>
+</div>
+
+<script>
+(() => {
+'use strict';
+const COLS = 16, ROWS = 10;        // Feld in Kästchen
+const R = 0.42;                    // Radius des Gleiters in Kästchen
+const TS = 0.2;                    // Dauer des Stoßes in s
+const DOT = 0.2;                   // Abstand der Spurpunkte in s
+const MAXL = 6, SNAP = 15;         // max. Pfeillänge, Winkelraster in Grad
+const MAX_AFTER = 13;              // max. Laufzeit nach dem Stoß in s
+const EPS = 1e-6;
+
+const LEVELS = [
+  { name: 'Anstoßen', v0: {x: 0, y: 0}, start: {x: 4, y: 7}, S: {x: 4, y: 7},
+    goal: 'tor', ideal: {deg: 30, L: 3}, dist: 8, init: {deg: 0, L: 3},
+    text: 'Der Gleiter liegt still. Stellt den Kraftpfeil so ein, dass der Stoß den Gleiter ins Tor bringt.',
+    obs: 'Probiert danach einen ganz kurzen und einen ganz langen Pfeil aus. Was ändert sich? Notiert es auf dem Arbeitsblatt.',
+    checks: [['hit', 'Tor getroffen'], ['short', 'Kurzen Pfeil ausprobiert (1 oder 2 Kästchen)'], ['long', 'Langen Pfeil ausprobiert (5 oder 6 Kästchen)']] },
+  { name: 'Abbremsen', v0: {x: 3, y: 0}, start: {x: 1.2, y: 5}, S: {x: 8, y: 5},
+    goal: 'stop', init: {deg: 0, L: 3},
+    text: 'Der Gleiter fährt von links heran. Am gestrichelten Kreis trifft ihn der Stoß. Stellt den Kraftpfeil so ein, dass der Gleiter im grünen Zielfeld stehen bleibt.',
+    obs: 'Was passiert, wenn der Pfeil zu kurz oder zu lang ist? Notiert es auf dem Arbeitsblatt.',
+    checks: [['stop', 'Gleiter im Zielfeld gestoppt'], ['less', 'Einen kürzeren Pfeil in dieser Richtung ausprobiert'], ['more', 'Einen längeren Pfeil in dieser Richtung ausprobiert']] },
+  { name: 'Ablenken', star: true, v0: {x: 3, y: 0}, start: {x: 1.2, y: 7.3}, S: {x: 6, y: 7.3},
+    goal: 'tor', ideal: {deg: 90, L: 3}, dist: 5, init: {deg: 0, L: 3}, aimDeg: 45,
+    text: 'Der Gleiter fährt von links heran. Am gestrichelten Kreis trifft ihn der Stoß. Stellt den Kraftpfeil so ein, dass der Stoß den Gleiter ins Tor lenkt.',
+    obs: 'Probiert auch einen Pfeil, der genau auf das Tor zeigt. Was passiert? Woran liegt das?',
+    checks: [['aim', 'Pfeil genau auf das Tor gerichtet'], ['hit', 'Tor getroffen']] },
+];
+
+const $ = s => document.querySelector(s);
+const cv = $('#field'), ctx = cv.getContext('2d');
+let U = 40, W = 640, H = 400;
+
+// ---------- Hilfsfunktionen ----------
+const rad = d => d * Math.PI / 180;
+const vecOf = a => ({x: a.L * Math.cos(rad(a.deg)), y: -a.L * Math.sin(rad(a.deg))});
+const len = v => Math.hypot(v.x, v.y);
+function segInter(p, q, a, b) {
+  const r = {x: q.x - p.x, y: q.y - p.y}, s = {x: b.x - a.x, y: b.y - a.y};
+  const den = r.x * s.y - r.y * s.x;
+  if (Math.abs(den) < 1e-12) return false;
+  const t = ((a.x - p.x) * s.y - (a.y - p.y) * s.x) / den;
+  const u = ((a.x - p.x) * r.y - (a.y - p.y) * r.x) / den;
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1;
+}
+
+// Tor und Zielfeld aus der Musterlösung berechnen
+LEVELS.forEach(L => {
+  if (L.goal === 'tor') {
+    const dv = vecOf(L.ideal);
+    const P1 = {x: L.S.x + L.v0.x * TS + 0.5 * dv.x * TS, y: L.S.y + L.v0.y * TS + 0.5 * dv.y * TS};
+    const v1 = {x: L.v0.x + dv.x, y: L.v0.y + dv.y}, n = len(v1);
+    const u = {x: v1.x / n, y: v1.y / n}, w = 0.85;
+    const c = {x: P1.x + u.x * L.dist, y: P1.y + u.y * L.dist};
+    const nn = {x: -u.y, y: u.x};
+    L.tor = {c, u, p1: {x: c.x + nn.x * w, y: c.y + nn.y * w}, p2: {x: c.x - nn.x * w, y: c.y - nn.y * w}};
+  } else {
+    const xs = L.S.x + L.v0.x * TS / 2;
+    L.zone = {x: xs - 0.95, y: L.S.y - 0.95, w: 1.9, h: 1.9};
+  }
+});
+
+// ---------- Zustand ----------
+let lvl = 0;
+const arrows = LEVELS.map(L => ({...L.init}));
+const prog = LEVELS.map(() => ({misses: 0, tip: false}));
+let phase = 'edit';        // edit | before | push | after | done
+let pos, vel, dv, simT, pushT, afterT, stopT, dotT, trail, ghost, prevPos, obsText;
+
+function resetRun() {
+  const L = LEVELS[lvl];
+  pos = {...L.start}; vel = {...L.v0}; simT = 0; pushT = 0; afterT = 0; stopT = 0; dotT = 0;
+  trail = []; ghost = null; obsText = '';
+  phase = 'edit';
+  setFb('', 'info');
+  $('#startBtn').disabled = false;
+  draw();
+}
+
+// ---------- Farben ----------
+const C = {};
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  ['--field', '--grid', '--tape', '--puck', '--puck2', '--orange', '--trail0', '--trail1', '--post', '--net',
+   '--green', '--green-soft', '--muted', '--ink', '--card', '--ghost'].forEach(k => C[k] = cs.getPropertyValue(k).trim());
+}
+
+// ---------- Größe ----------
+function resize() {
+  const box = cv.parentElement;
+  const cs = getComputedStyle(box);
+  let w = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const maxH = Math.max(240, window.innerHeight * 0.62);
+  if (w * ROWS / COLS > maxH) w = maxH * COLS / ROWS;
+  const dpr = window.devicePixelRatio || 1;
+  W = w; H = w * ROWS / COLS; U = w / COLS;
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+
+// ---------- Zeichnen ----------
+function drawArrow(cx, cy, a, style) {
+  // cx, cy: Mittelpunkt des Gleiters in Kästchen; Pfeil beginnt am Angriffspunkt (Rand, wo der Stoß trifft)
+  const u = {x: Math.cos(rad(a.deg)), y: -Math.sin(rad(a.deg))};
+  const tx = (cx - R * u.x) * U, ty = (cy - R * u.y) * U;
+  const hx = tx + a.L * u.x * U, hy = ty + a.L * u.y * U;
+  const head = Math.min(0.34 * U, a.L * U * 0.45), lw = 0.13 * U;
+  const bx = hx - u.x * head, by = hy - u.y * head;
+  const px = -u.y, py = u.x;
+  ctx.save();
+  ctx.globalAlpha = style.alpha ?? 1;
+  if (style.dash) ctx.setLineDash([0.18 * U, 0.14 * U]);
+  // weiße Kontur
+  if (!style.dash) {
+    ctx.strokeStyle = C['--card']; ctx.lineWidth = lw + 0.09 * U; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(bx, by); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(hx + u.x * 0.05 * U, hy + u.y * 0.05 * U);
+    ctx.lineTo(bx + px * head * 0.62, by + py * head * 0.62); ctx.lineTo(bx - px * head * 0.62, by - py * head * 0.62); ctx.closePath();
+    ctx.lineWidth = 0.09 * U; ctx.lineJoin = 'round'; ctx.stroke();
+  }
+  ctx.strokeStyle = C['--orange']; ctx.fillStyle = C['--orange'];
+  ctx.lineWidth = lw; ctx.lineCap = 'butt';
+  ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(bx, by); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(hx, hy);
+  ctx.lineTo(bx + px * head * 0.62, by + py * head * 0.62); ctx.lineTo(bx - px * head * 0.62, by - py * head * 0.62); ctx.closePath();
+  if (style.dash) { ctx.lineWidth = 0.05 * U; ctx.stroke(); } else ctx.fill();
+  // Angriffspunkt
+  if (!style.dash) {
+    ctx.beginPath(); ctx.arc(tx, ty, 0.1 * U, 0, Math.PI * 2);
+    ctx.fillStyle = C['--orange']; ctx.fill(); ctx.lineWidth = 0.05 * U; ctx.strokeStyle = C['--card']; ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawGleiter(x, y, ghostOnly) {
+  const cx = x * U, cy = y * U, r = R * U;
+  ctx.save();
+  if (ghostOnly) {
+    ctx.setLineDash([0.12 * U, 0.1 * U]); ctx.strokeStyle = C['--ghost']; ctx.lineWidth = 0.05 * U;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  } else {
+    ctx.fillStyle = C['--puck2']; ctx.strokeStyle = C['--puck']; ctx.lineWidth = 0.08 * U;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C['--puck']; ctx.beginPath(); ctx.arc(cx, cy, r * 0.28, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function label(text, x, y, color, align = 'center', size = 0.3) {
+  ctx.save(); ctx.fillStyle = color; ctx.font = `600 ${Math.max(11, size * U)}px system-ui, -apple-system, sans-serif`;
+  ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(text, x * U, y * U); ctx.restore();
+}
+
+function draw() {
+  if (!pos) return;
+  const L = LEVELS[lvl];
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = C['--field']; ctx.fillRect(0, 0, W, H);
+  // Kästchen
+  ctx.strokeStyle = C['--grid']; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 1; i < COLS; i++) { ctx.moveTo(i * U + .5, 0); ctx.lineTo(i * U + .5, H); }
+  for (let j = 1; j < ROWS; j++) { ctx.moveTo(0, j * U + .5); ctx.lineTo(W, j * U + .5); }
+  ctx.stroke();
+  // Kreppband-Rand
+  ctx.save(); ctx.strokeStyle = C['--tape']; ctx.lineWidth = 0.14 * U; ctx.setLineDash([0.5 * U, 0.25 * U]);
+  ctx.strokeRect(0.07 * U, 0.07 * U, W - 0.14 * U, H - 0.14 * U); ctx.restore();
+
+  // Ziel
+  if (L.goal === 'tor') {
+    const t = L.tor;
+    ctx.save();
+    // Netz hinter der Torlinie
+    ctx.fillStyle = C['--net'];
+    ctx.beginPath();
+    ctx.moveTo(t.p1.x * U, t.p1.y * U); ctx.lineTo(t.p2.x * U, t.p2.y * U);
+    ctx.lineTo((t.p2.x + t.u.x * 0.7) * U, (t.p2.y + t.u.y * 0.7) * U);
+    ctx.lineTo((t.p1.x + t.u.x * 0.7) * U, (t.p1.y + t.u.y * 0.7) * U); ctx.closePath(); ctx.fill();
+    // Pfosten (Bücher)
+    ctx.fillStyle = C['--post'];
+    [t.p1, t.p2].forEach(p => {
+      ctx.save(); ctx.translate(p.x * U, p.y * U); ctx.rotate(Math.atan2(t.u.y, t.u.x));
+      ctx.fillRect(-0.05 * U, -0.16 * U, 0.75 * U, 0.32 * U); ctx.restore();
+    });
+    ctx.restore();
+    label('Tor', t.c.x + t.u.x * 1.25, t.c.y + t.u.y * 1.25, C['--muted']);
+    if (prog[lvl].tip && L.v0.x) { // Linie "ohne Stoß"
+      ctx.save(); ctx.strokeStyle = C['--ghost']; ctx.lineWidth = 0.04 * U; ctx.setLineDash([0.15 * U, 0.15 * U]);
+      ctx.beginPath(); ctx.moveTo(L.S.x * U, L.S.y * U); ctx.lineTo((COLS - 0.3) * U, L.S.y * U); ctx.stroke(); ctx.restore();
+      label('ohne Stoß', COLS - 1.6, L.S.y + 0.45, C['--muted'], 'center', 0.26);
+    }
+  } else {
+    const z = L.zone;
+    ctx.save(); ctx.fillStyle = C['--green-soft']; ctx.strokeStyle = C['--green']; ctx.lineWidth = 0.05 * U;
+    ctx.setLineDash([0.14 * U, 0.1 * U]);
+    ctx.fillRect(z.x * U, z.y * U, z.w * U, z.h * U); ctx.strokeRect(z.x * U, z.y * U, z.w * U, z.h * U); ctx.restore();
+    label('Zielfeld', z.x + z.w / 2, z.y - 0.3, C['--green']);
+  }
+
+  // Spur
+  trail.forEach(p => {
+    ctx.fillStyle = p.after ? C['--trail1'] : C['--trail0'];
+    ctx.beginPath(); ctx.arc(p.x * U, p.y * U, 0.08 * U, 0, Math.PI * 2); ctx.fill();
+  });
+
+  const a = arrows[lvl];
+  const moving = L.v0.x !== 0 || L.v0.y !== 0;
+  // Stoßpunkt (gestrichelter Kreis), solange der Stoß noch nicht war
+  if (moving && (phase === 'edit' || phase === 'before')) {
+    drawGleiter(L.S.x, L.S.y, true);
+    label('hier trifft der Stoß', L.S.x, L.S.y + (L.zone ? 1.3 : R + 0.35), C['--muted'], 'center', 0.26);
+  }
+  if (ghost) drawArrow(ghost.x, ghost.y, a, {dash: true, alpha: 0.7});
+  drawGleiter(pos.x, pos.y, false);
+  if (phase === 'edit') drawArrow(L.S.x, L.S.y, a, {});
+  else if (phase === 'before') drawArrow(L.S.x, L.S.y, a, {alpha: 0.35});
+  else if (phase === 'push') drawArrow(pos.x, pos.y, a, {});
+  if (phase === 'edit') label('Tippt oder zieht auf dem Feld, um den Pfeil einzustellen.', 0.45, ROWS - 0.5, C['--muted'], 'left', 0.27);
+}
+
+// ---------- Simulation ----------
+function describe(v0, v1) {
+  const s0 = len(v0), s1 = len(v1);
+  if (s1 < EPS) return 'Der Gleiter bleibt stehen.';
+  if (s0 < EPS) return '';
+  const cross = v0.x * v1.y - v0.y * v1.x, dot = v0.x * v1.x + v0.y * v1.y;
+  if (Math.abs(cross) > EPS) return 'Der Gleiter wurde zur Seite abgelenkt.';
+  if (dot < 0) return 'Der Gleiter fährt jetzt zurück.';
+  if (s1 < s0 - EPS) return 'Der Gleiter ist langsamer geworden, fährt aber weiter.';
+  if (s1 > s0 + EPS) return 'Der Gleiter ist schneller geworden.';
+  return '';
+}
+
+function start() {
+  resetRun();
+  const L = LEVELS[lvl], a = arrows[lvl], p = prog[lvl];
+  dv = vecOf(a);
+  // Fortschritt beim Starten
+  if (lvl === 0) { if (a.L <= 2) p.short = true; if (a.L >= 5) p.long = true; }
+  if (lvl === 1 && a.deg === 180) { if (a.L < 3) p.less = true; if (a.L > 3) p.more = true; }
+  if (lvl === 2 && a.deg === L.aimDeg) p.aim = true;
+  renderTask();
+  phase = len(L.v0) < EPS ? 'push' : 'before';
+  if (phase === 'push') ghost = {...L.S};
+  addDot();
+  $('#startBtn').disabled = true;
+  setFb('', 'info');
+}
+
+function addDot() { trail.push({x: pos.x, y: pos.y, after: phase === 'push' || phase === 'after' || phase === 'done'}); }
+
+function finish(text, cls) {
+  phase = 'done';
+  $('#startBtn').disabled = false;
+  setFb(text, cls);
+  renderTask(); renderNav();
+}
+
+function stepSim(dt) {
+  const L = LEVELS[lvl];
+  let rest = dt;
+  while (rest > 1e-9 && phase !== 'done') {
+    let h = Math.min(rest, 1 / 240);
+    prevPos = {...pos};
+    if (phase === 'before') {
+      const nx = pos.x + vel.x * h;
+      if (nx >= L.S.x) {       // Stoßpunkt erreicht
+        h = (L.S.x - pos.x) / vel.x;
+        pos = {...L.S};
+        phase = 'push'; ghost = {...L.S};
+      } else { pos.x = nx; pos.y += vel.y * h; }
+    } else if (phase === 'push') {
+      h = Math.min(h, TS - pushT);
+      const ax = dv.x / TS, ay = dv.y / TS;
+      pos.x += vel.x * h + 0.5 * ax * h * h; pos.y += vel.y * h + 0.5 * ay * h * h;
+      vel.x += ax * h; vel.y += ay * h; pushT += h;
+      if (pushT >= TS - 1e-9) {
+        vel = {x: L.v0.x + dv.x, y: L.v0.y + dv.y};
+        if (len(vel) < EPS) vel = {x: 0, y: 0};
+        phase = 'after';
+        obsText = describe(L.v0, vel);
+        if (obsText) setFb(obsText, 'info');
+      }
+    } else if (phase === 'after') {
+      pos.x += vel.x * h; pos.y += vel.y * h; afterT += h;
+      if (L.goal === 'tor' && segInter(prevPos, pos, L.tor.p1, L.tor.p2) && (vel.x * L.tor.u.x + vel.y * L.tor.u.y) > 0) {
+        prog[lvl].hit = true;
+        finish('Tor! ✓', 'ok'); break;
+      }
+      if (L.goal === 'stop' && len(vel) < EPS) {
+        stopT += h;
+        if (stopT > 0.6) {
+          const z = L.zone;
+          if (pos.x > z.x && pos.x < z.x + z.w && pos.y > z.y && pos.y < z.y + z.h) {
+            prog[lvl].stop = true; finish('Gestoppt, genau im Zielfeld! ✓', 'ok');
+          } else finish('Der Gleiter bleibt stehen, aber nicht im Zielfeld.', 'no');
+          break;
+        }
+      }
+      const out = pos.x < 0.25 || pos.x > COLS - 0.25 || pos.y < 0.25 || pos.y > ROWS - 0.25;
+      if (out || afterT > MAX_AFTER) {
+        const p = prog[lvl];
+        let msg = out ? 'Der Gleiter hat das Feld verlassen.' : 'Der Gleiter ist sehr langsam.';
+        if (L.goal === 'tor') { msg = 'Daneben. ' + (obsText && lvl === 2 ? obsText : ''); p.misses++; if (lvl === 2 && p.misses >= 2) $('#tipBtn')?.classList.remove('hidden'); }
+        else msg = (obsText || 'Nicht gestoppt.') + (obsText.includes('stehen') ? '' : ' Nicht gestoppt.');
+        finish(msg.trim(), 'no'); break;
+      }
+    }
+    simT += h; dotT += h; rest -= h;
+    if (dotT >= DOT - 1e-9) { dotT -= DOT; addDot(); }
+  }
+}
+
+let last = null;
+function loop(ts) {
+  if (last == null) last = ts;
+  let dt = Math.min(0.05, (ts - last) / 1000); last = ts;
+  if ($('#slow').checked) dt *= 0.3;
+  if (phase === 'before' || phase === 'push' || phase === 'after') { stepSim(dt); draw(); }
+  requestAnimationFrame(loop);
+}
+
+// ---------- Eingabe ----------
+function setArrowFromPointer(e) {
+  const r = cv.getBoundingClientRect();
+  const px = (e.clientX - r.left) / U, py = (e.clientY - r.top) / U;
+  const S = LEVELS[lvl].S;
+  const dx = px - S.x, dy = py - S.y, d = Math.hypot(dx, dy);
+  if (d < 0.2) return;
+  let deg = Math.round((Math.atan2(-dy, dx) * 180 / Math.PI) / SNAP) * SNAP;
+  deg = ((deg % 360) + 360) % 360;
+  const L = Math.max(1, Math.min(MAXL, Math.round(d + R)));
+  const a = arrows[lvl];
+  if (a.deg !== deg || a.L !== L) { a.deg = deg; a.L = L; updateReadout(); draw(); }
+}
+let dragging = false;
+cv.addEventListener('pointerdown', e => {
+  if (phase === 'before' || phase === 'push' || phase === 'after') return;
+  if (phase === 'done') resetRun();
+  dragging = true; cv.setPointerCapture(e.pointerId); setArrowFromPointer(e); e.preventDefault();
+});
+cv.addEventListener('pointermove', e => { if (dragging) setArrowFromPointer(e); });
+['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => dragging = false));
+
+function updateReadout() { const L = arrows[lvl].L; $('#len').textContent = L + ' Kästchen'; }
+function setFb(t, cls) { const f = $('#fb'); f.textContent = t; f.className = cls; }
+
+// ---------- Aufgabenkarte und Navigation ----------
+function complete(i) { const p = prog[i]; return LEVELS[i].checks.every(([k]) => p[k]); }
+function renderNav() {
+  const nav = $('#nav'); nav.innerHTML = '';
+  LEVELS.forEach((L, i) => {
+    const b = document.createElement('button');
+    b.innerHTML = `<span class="n">${i + 1}</span>${L.name}${L.star ? ' <span class="star">★</span>' : ''}`;
+    if (i === lvl) b.classList.add('active');
+    if (complete(i)) b.classList.add('complete');
+    b.onclick = () => { if (phase === 'before' || phase === 'push' || phase === 'after') return; lvl = i; renderNav(); renderTask(); updateReadout(); resetRun(); };
+    nav.appendChild(b);
+  });
+}
+function renderTask() {
+  const L = LEVELS[lvl], p = prog[lvl];
+  $('#task').innerHTML = `
+    <div class="howto"><b>So geht's</b><ol>
+      <li>Der orange Pfeil zeigt die Kraft, mit der der Stoß auf den Gleiter wirkt.</li>
+      <li>Tippt oder zieht auf dem Feld, um den Pfeil einzustellen.</li>
+      <li>Drückt ▶ Start und beobachtet den Gleiter.</li></ol></div>
+    <h2>Level ${lvl + 1} · ${L.name}${L.star ? ' <span class="star">★ für Profis</span>' : ''}</h2>
+    <p>${L.text}</p>
+    <ul class="checks">${L.checks.map(([k, t]) => `<li class="${p[k] ? 'done' : ''}">${t}</li>`).join('')}</ul>
+    <div class="obs"><b>Beobachtet:</b> ${L.obs}</div>
+    ${lvl === 2 ? `<button class="btn ${p.misses >= 2 || p.tip ? '' : 'hidden'}" id="tipBtn">💡 Tipp</button>
+      <div class="tip ${p.tip ? '' : 'hidden'}" id="tipBox">Der Gleiter fährt schon nach rechts. Die gestrichelte Linie zeigt, wohin er ohne Stoß fahren würde. In welche Richtung muss der Stoß ihn zusätzlich bewegen, damit er ins Tor fährt?</div>` : ''}
+    ${complete(lvl) && lvl < LEVELS.length - 1 ? `<p><button class="btn primary" id="nextBtn">Weiter zu Level ${lvl + 2} →</button></p>` : ''}`;
+  const tb = $('#tipBtn');
+  if (tb) tb.onclick = () => { p.tip = true; renderTask(); draw(); };
+  const nb = $('#nextBtn');
+  if (nb) nb.onclick = () => { lvl++; renderNav(); renderTask(); updateReadout(); resetRun(); };
+}
+
+$('#startBtn').onclick = start;
+$('#resetBtn').onclick = () => { if (phase === 'before' || phase === 'push' || phase === 'after') return; resetRun(); };
+window.addEventListener('resize', resize);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { readColors(); draw(); });
+
+readColors(); renderNav(); renderTask(); updateReadout(); resetRun(); resize();
+requestAnimationFrame(loop);
+
+// Testschnittstelle
+window.__sim = {LEVELS, arrows, prog, get phase() { return phase; }, get pos() { return pos; }, get vel() { return vel; },
+  setLevel(i) { lvl = i; renderNav(); renderTask(); updateReadout(); resetRun(); }, start, stepSim, fb: () => $('#fb').textContent};
+})();
+</script>
+</body>
+</html>
