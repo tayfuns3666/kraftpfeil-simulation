@@ -62,7 +62,7 @@ footer{color:var(--muted);font-size:.8rem;margin-top:12px;text-align:center}
   <nav class="steps" id="nav" aria-label="Teile"></nav>
 
   <section class="card" aria-label="Gleiterfeld">
-    <div class="info"><b id="desc"></b><span id="hint"></span></div>
+    <div class="info"><b id="desc"></b>Tippt oder zieht auf dem Feld, um den Kraftpfeil einzustellen. Dann tippt auf Start.</div>
     <canvas id="field" aria-label="Gleiterfeld mit Gleiter, Puck und Kraftpfeil"></canvas>
     <div class="legend">
       <span><i class="bar" style="background:var(--orange)"></i>Kraft, mit der der Puck auf den Gleiter wirkt</span>
@@ -94,14 +94,12 @@ const MAXL = 6, SNAP = 15;         // max. Pfeillänge, Winkelraster in Grad
 const MAX_AFTER = 13;              // max. Laufzeit danach in s
 const EPS = 1e-6;
 
-const HINT = 'Tippt oder zieht auf dem Feld, um den Kraftpfeil einzustellen. Dann tippt auf Start.';
 const PARTS = [
-  { name: 'Anstoßen',  desc: 'Ein langer Gleiter liegt still.', type: 'board',
-    hint: 'Tippt auf einen der Punkte am Gleiter: Dort trifft der Puck. Dann tippt auf Start.',
-    C: {x: 6, y: 5}, hl: 2, hw: 0.5, L: 3, init: {deg: 0, L: 3} },
-  { name: 'Abbremsen', desc: 'Der Gleiter fährt nach rechts.', hint: HINT,
+  { name: 'Angriffspunkt', desc: 'Der Gleiter liegt still.', fixedL: 3,
+    v0: {x: 0, y: 0}, start: {x: 4, y: 7}, S: {x: 4, y: 7}, goal: 'tor', ideal: {deg: 30, L: 3}, dist: 8, init: {deg: 0, L: 3} },
+  { name: 'Abbremsen', desc: 'Der Gleiter fährt nach rechts.',
     v0: {x: 3, y: 0}, start: {x: 1.2, y: 5}, S: {x: 8, y: 5}, goal: 'stop', init: {deg: 0, L: 3} },
-  { name: 'Ablenken',  desc: 'Der Gleiter fährt nach rechts.', hint: HINT,
+  { name: 'Ablenken',  desc: 'Der Gleiter fährt nach rechts.',
     v0: {x: 3, y: 0}, start: {x: 1.2, y: 7.3}, S: {x: 6, y: 7.3}, goal: 'tor', ideal: {deg: 90, L: 3}, dist: 5, init: {deg: 0, L: 3} },
 ];
 
@@ -124,7 +122,6 @@ function segInter(p, q, a, b) {
 
 // Tor und Zielfeld aus der Musterlösung berechnen
 PARTS.forEach(L => {
-  if (L.type === 'board') return;
   if (L.goal === 'tor') {
     const dv = vecOf(L.ideal);
     const P1 = {x: L.S.x + L.v0.x * TS + 0.5 * dv.x * TS, y: L.S.y + L.v0.y * TS + 0.5 * dv.y * TS};
@@ -138,15 +135,6 @@ PARTS.forEach(L => {
   }
 });
 
-// Langer Gleiter: mögliche Angriffspunkte (Körperkoordinaten) und Druckrichtung (senkrecht zur Seite)
-const BP = [];
-[-1.75, -1, 0, 1, 1.75].forEach(y => BP.push({p: {x: -0.5, y}, n: {x: 1, y: 0}}));
-[-1.75, -1, 0, 1, 1.75].forEach(y => BP.push({p: {x: 0.5, y}, n: {x: -1, y: 0}}));
-BP.push({p: {x: 0, y: -2}, n: {x: 0, y: 1}}, {p: {x: 0, y: 2}, n: {x: 0, y: -1}});
-let bsel = 2;                      // links, Mitte
-const rot = (p, t) => ({x: p.x * Math.cos(t) - p.y * Math.sin(t), y: p.x * Math.sin(t) + p.y * Math.cos(t)});
-let th = 0, om = 0, dom = 0;
-
 // ---------- Zustand ----------
 let cur = 0;
 const arrows = PARTS.map(L => ({...L.init}));
@@ -156,9 +144,7 @@ let pos, vel, dv, pushT, afterT, stopT, dotT, trail, ghost, prevPos;
 
 function resetRun() {
   const L = PARTS[cur];
-  if (L.type === 'board') { pos = {...L.C}; vel = {x: 0, y: 0}; th = 0; om = 0; }
-  else { pos = {...L.start}; vel = {...L.v0}; }
-  pushT = 0; afterT = 0; stopT = 0; dotT = 0;
+  pos = {...L.start}; vel = {...L.v0}; pushT = 0; afterT = 0; stopT = 0; dotT = 0;
   trail = []; ghost = null; phase = 'edit';
   setFb('', '');
   $('#startBtn').disabled = false;
@@ -187,14 +173,11 @@ function resize() {
 
 // ---------- Zeichnen ----------
 function drawArrow(cx, cy, a, style) {
-  // runder Gleiter: Pfeil beginnt am Angriffspunkt, dort, wo der Puck den Rand berührt
+  // Pfeil beginnt am Angriffspunkt: dort, wo der Puck den Gleiter berührt
   const u = unit(a.deg);
-  drawVec(cx - R * u.x, cy - R * u.y, u, a.L, style);
-}
-function drawVec(tcx, tcy, u, Lc, style) {
-  const tx = tcx * U, ty = tcy * U;
-  const hx = tx + Lc * u.x * U, hy = ty + Lc * u.y * U;
-  const head = Math.min(0.34 * U, Lc * U * 0.45), lw = 0.13 * U;
+  const tx = (cx - R * u.x) * U, ty = (cy - R * u.y) * U;
+  const hx = tx + a.L * u.x * U, hy = ty + a.L * u.y * U;
+  const head = Math.min(0.34 * U, a.L * U * 0.45), lw = 0.13 * U;
   const bx = hx - u.x * head, by = hy - u.y * head, px = -u.y, py = u.x;
   const tri = () => { ctx.beginPath(); ctx.moveTo(hx, hy);
     ctx.lineTo(bx + px * head * 0.62, by + py * head * 0.62); ctx.lineTo(bx - px * head * 0.62, by - py * head * 0.62); ctx.closePath(); };
@@ -211,19 +194,6 @@ function drawVec(tcx, tcy, u, Lc, style) {
   ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(bx, by); ctx.stroke(); tri(); ctx.fill();
   ctx.beginPath(); ctx.arc(tx, ty, 0.1 * U, 0, Math.PI * 2); ctx.fill();
   ctx.lineWidth = 0.05 * U; ctx.strokeStyle = C['--card']; ctx.stroke();
-  ctx.restore();
-}
-function drawPuckAt(px, py, alpha = 1) {
-  ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = C['--hit'];
-  ctx.beginPath(); ctx.arc(px * U, py * U, RP * U, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-}
-function drawBoard(c, t, L) {
-  ctx.save(); ctx.translate(c.x * U, c.y * U); ctx.rotate(t);
-  ctx.fillStyle = C['--puck2']; ctx.strokeStyle = C['--puck']; ctx.lineWidth = 0.08 * U;
-  const x0 = -L.hw * U, y0 = -L.hl * U, w = 2 * L.hw * U, h = 2 * L.hl * U, rr = 0.12 * U;
-  ctx.beginPath(); ctx.moveTo(x0 + rr, y0); ctx.arcTo(x0 + w, y0, x0 + w, y0 + h, rr); ctx.arcTo(x0 + w, y0 + h, x0, y0 + h, rr);
-  ctx.arcTo(x0, y0 + h, x0, y0, rr); ctx.arcTo(x0, y0, x0 + w, y0, rr); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = C['--puck']; ctx.beginPath(); ctx.arc(0, 0, 0.12 * U, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
 function drawPuck(cx, cy, deg, alpha = 1) {
@@ -262,7 +232,6 @@ function draw() {
   ctx.save(); ctx.strokeStyle = C['--tape']; ctx.lineWidth = 0.14 * U; ctx.setLineDash([0.5 * U, 0.25 * U]);
   ctx.strokeRect(0.07 * U, 0.07 * U, W - 0.14 * U, H - 0.14 * U); ctx.restore();
 
-  if (L.type === 'board') { drawBoardScene(L); return; }
   if (L.goal === 'tor') {
     const t = L.tor;
     ctx.save(); ctx.fillStyle = C['--net']; ctx.beginPath();
@@ -299,38 +268,10 @@ function draw() {
   else if (phase === 'push') drawArrow(pos.x, pos.y, a, {});
 }
 
-function drawBoardScene(L) {
-  trail.forEach(p => { ctx.fillStyle = p.after ? C['--trail1'] : C['--trail0'];
-    ctx.beginPath(); ctx.arc(p.x * U, p.y * U, 0.08 * U, 0, Math.PI * 2); ctx.fill(); });
-  const s = BP[bsel];
-  if (ghost) drawVec(L.C.x + s.p.x, L.C.y + s.p.y, s.n, L.L, {dash: true, alpha: 0.7});
-  if (phase === 'edit') {
-    drawBoard(L.C, 0, L);
-    BP.forEach((q, i) => { if (i === bsel) return;
-      ctx.save(); ctx.strokeStyle = C['--ghost']; ctx.fillStyle = C['--card']; ctx.lineWidth = 0.05 * U;
-      ctx.beginPath(); ctx.arc((L.C.x + q.p.x) * U, (L.C.y + q.p.y) * U, 0.12 * U, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore(); });
-    drawPuckAt(L.C.x + s.p.x - s.n.x * RP, L.C.y + s.p.y - s.n.y * RP);
-    drawVec(L.C.x + s.p.x, L.C.y + s.p.y, s.n, L.L, {});
-  } else {
-    drawBoard(pos, th, L);
-    if (phase === 'push') {
-      const q = rot(s.p, th), tx = pos.x + q.x, ty = pos.y + q.y;
-      drawPuckAt(tx - s.n.x * RP, ty - s.n.y * RP);
-      drawVec(tx, ty, s.n, L.L, {});
-    }
-  }
-}
-
 // ---------- Simulation ----------
 function start() {
   resetRun();
   const L = PARTS[cur];
-  if (L.type === 'board') {
-    const s = BP[bsel], k2 = ((2 * L.hl) ** 2 + (2 * L.hw) ** 2) / 12;
-    dv = {x: L.L * s.n.x, y: L.L * s.n.y};
-    dom = (s.p.x * dv.y - s.p.y * dv.x) / k2;
-    phase = 'push'; ghost = {...L.C}; addDot(); $('#startBtn').disabled = true; return;
-  }
   dv = vecOf(arrows[cur]);
   phase = len(L.v0) < EPS ? 'push' : 'before';
   if (phase === 'push') ghost = {...L.S};
@@ -341,34 +282,12 @@ function addDot() { trail.push({x: pos.x, y: pos.y, after: phase !== 'before'});
 function finish(text, ok) {
   phase = 'done';
   $('#startBtn').disabled = false;
-  setFb(text, text ? (ok ? 'ok' : 'no') : '');
+  setFb(text, ok ? 'ok' : 'no');
   if (ok) { done[cur] = true; renderNav(); }
   draw();
 }
-function stepBoard(dt) {
-  const L = PARTS[cur];
-  let rest = dt;
-  while (rest > 1e-9 && phase !== 'done') {
-    let h = Math.min(rest, 1 / 240);
-    if (phase === 'push') {
-      h = Math.min(h, TS - pushT);
-      const ax = dv.x / TS, ay = dv.y / TS, al = dom / TS;
-      pos.x += vel.x * h + 0.5 * ax * h * h; pos.y += vel.y * h + 0.5 * ay * h * h;
-      th += om * h + 0.5 * al * h * h;
-      vel.x += ax * h; vel.y += ay * h; om += al * h; pushT += h;
-      if (pushT >= TS - 1e-9) { vel = {...dv}; om = dom; phase = 'after'; }
-    } else {
-      pos.x += vel.x * h; pos.y += vel.y * h; th += om * h; afterT += h;
-      const out = pos.x < 0.3 || pos.x > COLS - 0.3 || pos.y < 0.3 || pos.y > ROWS - 0.3;
-      if (out || afterT > MAX_AFTER) { finish('', false); break; }
-    }
-    dotT += h; rest -= h;
-    if (dotT >= DOT - 1e-9) { dotT -= DOT; addDot(); }
-  }
-}
 function stepSim(dt) {
   const L = PARTS[cur];
-  if (L.type === 'board') return stepBoard(dt);
   let rest = dt;
   while (rest > 1e-9 && phase !== 'done') {
     let h = Math.min(rest, 1 / 240);
@@ -419,19 +338,12 @@ function loop(ts) {
 const running = () => phase === 'before' || phase === 'push' || phase === 'after';
 function setArrowFromPointer(e) {
   const r = cv.getBoundingClientRect();
-  if (PARTS[cur].type === 'board') {
-    const L = PARTS[cur], px = (e.clientX - r.left) / U, py = (e.clientY - r.top) / U;
-    let best = -1, bd = 0.9;
-    BP.forEach((q, i) => { const d = Math.hypot(L.C.x + q.p.x - px, L.C.y + q.p.y - py); if (d < bd) { bd = d; best = i; } });
-    if (best >= 0 && best !== bsel) { bsel = best; draw(); }
-    return;
-  }
   const px = (e.clientX - r.left) / U, py = (e.clientY - r.top) / U, S = PARTS[cur].S;
   const dx = px - S.x, dy = py - S.y, d = Math.hypot(dx, dy);
   if (d < 0.2) return;
   let deg = Math.round((Math.atan2(-dy, dx) * 180 / Math.PI) / SNAP) * SNAP;
   deg = ((deg % 360) + 360) % 360;
-  const L = Math.max(1, Math.min(MAXL, Math.round(d + R))), a = arrows[cur];
+  const L = PARTS[cur].fixedL || Math.max(1, Math.min(MAXL, Math.round(d + R))), a = arrows[cur];
   if (a.deg !== deg || a.L !== L) { a.deg = deg; a.L = L; updateReadout(); draw(); }
 }
 let dragging = false;
@@ -443,7 +355,7 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => { if (dragging) setArrowFromPointer(e); });
 ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => dragging = false));
 
-function updateReadout() { $('#len').textContent = PARTS[cur].type === 'board' ? PARTS[cur].L + ' Kästchen (bleibt gleich)' : arrows[cur].L + ' Kästchen'; }
+function updateReadout() { $('#len').textContent = arrows[cur].L + ' Kästchen' + (PARTS[cur].fixedL ? ' (bleibt gleich)' : ''); }
 function setFb(t, cls) { const f = $('#fb'); f.textContent = t; f.className = cls; }
 function renderNav() {
   const nav = $('#nav'); nav.innerHTML = '';
@@ -456,7 +368,7 @@ function renderNav() {
     nav.appendChild(b);
   });
 }
-function select(i) { cur = i; $('#desc').textContent = PARTS[i].desc; $('#hint').textContent = PARTS[i].hint; renderNav(); updateReadout(); resetRun(); }
+function select(i) { cur = i; $('#desc').textContent = PARTS[i].desc; renderNav(); updateReadout(); resetRun(); }
 
 $('#startBtn').onclick = start;
 $('#resetBtn').onclick = () => { if (!running()) resetRun(); };
@@ -467,7 +379,7 @@ readColors(); select(0); resize();
 requestAnimationFrame(loop);
 
 // Testschnittstelle
-window.__sim = {PARTS, arrows, BP, setB(i) { bsel = i; draw(); }, get th() { return th; }, get om() { return om; }, get phase() { return phase; }, get pos() { return pos; },
+window.__sim = {PARTS, arrows, get phase() { return phase; }, get pos() { return pos; },
   select, start, stepSim, fb: () => $('#fb').textContent};
 })();
 </script>
