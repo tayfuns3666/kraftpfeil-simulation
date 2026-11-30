@@ -97,9 +97,9 @@ const EPS = 1e-6;
 const PARTS = [
   { name: 'Angriffspunkt', desc: 'Der Gleiter liegt still.', fixedL: 3,
     v0: {x: 0, y: 0}, start: {x: 4, y: 7}, S: {x: 4, y: 7}, goal: 'tor', ideal: {deg: 30, L: 3}, dist: 8, init: {deg: 0, L: 3} },
-  { name: 'Abbremsen', desc: 'Der Gleiter fährt nach rechts.',
-    v0: {x: 3, y: 0}, start: {x: 1.2, y: 5}, S: {x: 8, y: 5}, goal: 'stop', init: {deg: 0, L: 3} },
-  { name: 'Ablenken',  desc: 'Der Gleiter fährt nach rechts.',
+  { name: 'Betrag', desc: 'Der Gleiter fährt nach rechts.', fixedDeg: 180,
+    v0: {x: 3, y: 0}, start: {x: 1.2, y: 5}, S: {x: 8, y: 5}, goal: 'stop', init: {deg: 180, L: 1} },
+  { name: 'Richtung',  desc: 'Der Gleiter fährt nach rechts.',
     v0: {x: 3, y: 0}, start: {x: 1.2, y: 7.3}, S: {x: 6, y: 7.3}, goal: 'tor', ideal: {deg: 90, L: 3}, dist: 5, init: {deg: 0, L: 3} },
 ];
 
@@ -343,6 +343,7 @@ function setArrowFromPointer(e) {
   if (d < 0.2) return;
   let deg = Math.round((Math.atan2(-dy, dx) * 180 / Math.PI) / SNAP) * SNAP;
   deg = ((deg % 360) + 360) % 360;
+  if (PARTS[cur].fixedDeg != null) deg = PARTS[cur].fixedDeg;
   const L = PARTS[cur].fixedL || Math.max(1, Math.min(MAXL, Math.round(d + R))), a = arrows[cur];
   if (a.deg !== deg || a.L !== L) { a.deg = deg; a.L = L; updateReadout(); draw(); }
 }
@@ -355,7 +356,8 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => { if (dragging) setArrowFromPointer(e); });
 ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => dragging = false));
 
-function updateReadout() { $('#len').textContent = arrows[cur].L + ' Kästchen' + (PARTS[cur].fixedL ? ' (bleibt gleich)' : ''); }
+function updateReadout() { const P = PARTS[cur];
+  $('#len').textContent = arrows[cur].L + ' Kästchen' + (P.fixedL ? ' (bleibt gleich)' : P.fixedDeg != null ? ' (Richtung bleibt gleich)' : ''); }
 function setFb(t, cls) { const f = $('#fb'); f.textContent = t; f.className = cls; }
 function renderNav() {
   const nav = $('#nav'); nav.innerHTML = '';
